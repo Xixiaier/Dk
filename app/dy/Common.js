@@ -1,26 +1,29 @@
-
-let cStorage = require('common/storage.js');
-let V = require('version/V.js');
-
 const Common = {
-    //封装的方法
-    logs: [],
+    /**
+     * 通过ID获取控件
+     * @param {string} name 
+     * @returns Object
+     */
     id(name) {
-        return UiSelector().id('com.ss.android.ugc.aweme:id/' + name);
+        return UiSelector().id(this.packageName() + ':id/' + name);
     },
 
+    /**
+     * 通过android:id获取控件
+     * @param {string} name 
+     * @returns Object
+     */
     aId(name) {
-        //android:id/text1
         return UiSelector().id('android:id/' + name);
     },
 
+    /**
+     * 休眠
+     * @param {number} time 
+     */
     sleep(time) {
-        time > 200 ? Log.log("js休眠时间：" + time) : null;
+        this.log("js休眠时间：" + time);
         System.sleep(time);
-    },
-
-    packageName() {
-        return 'com.ss.android.ugc.aweme';
     },
 
     clickRange(tag, top, bottom) {
@@ -52,280 +55,360 @@ const Common = {
         return false;
     },
 
+    /**
+     * 获取包名
+     * @returns string
+     */
+    packageName() {
+        return 'com.ss.android.ugc.aweme';
+    },
+
+    /**
+     * 返回主页
+     * @returns boolean
+     */
     backHome() {
         this.openApp();
-        let i = 0;
-        while (i++ < 5) {
-            let homeTag = this.id(V.Common.backHome[0]).isVisibleToUser(true).findOnce();
-            if (!homeTag) {
-                Log.log(this.id(V.Common.backHome[0]).isVisibleToUser(true).findOnce());
-                this.back();
-                this.sleep(1000);
-                continue;
-            }
-            Log.log("找到了homeTag");
-            break;
-        }
+        this.backHomeOnly();
         return true;
     },
 
+    /**
+     * 仅返回主页  需要简单模式下执行
+     * @returns boolean
+     */
     backHomeOnly() {
         let i = 0;
         while (i++ < 5) {
-            let homeTag = this.id(V.Common.backHome[0]).isVisibleToUser(true).findOnce();
+            let homeTag = UiSelector().text('首页').filter(v => {
+                return v.parent().isVisibleToUser() && v.bounds().width() > 0;//滑动到用户页面，也能看到首页，但是width是负数
+            }).findOne() || UiSelector().desc('首页，按钮').filter(v => {
+                return v.parent().isVisibleToUser() && v.bounds().width() > 0;
+            }).findOne();
+
             if (!homeTag) {
-                Log.log(this.id(V.Common.backHome[0]).isVisibleToUser(true).findOnce());
+                this.log("没有找到homeTag，返回一次");
                 this.back();
                 this.sleep(1000);
                 continue;
             }
-            Log.log("找到了homeTag");
+            this.log("找到了homeTag");
             break;
         }
         return true;
     },
 
-    click(tag, rate) {
+    /**
+     * 点击控件
+     * @param {UiObject} tag 
+     * @param {number} rate 
+     * @returns boolean
+     */
+    click(tag, rate = 0.05) {
         if (!rate) {
             rate = 0.05;
         }
 
         let p = 1 - rate * 2;
-        let width = tag.bounds().width() * rate + Math.random() * (tag.bounds().width() * p);
-        let height = tag.bounds().height() * rate + Math.random() * (tag.bounds().height() * p);
+        let width = tag.bounds().width() * (rate + Math.random() * p);
+        let height = tag.bounds().height() * (rate + Math.random() * p);
 
         try {
-            Gesture.click(tag.bounds().left + Math.round(width), tag.bounds().top + Math.round(height));
+            return Gesture.click(tag.bounds().left + Math.floor(width), tag.bounds().top + Math.floor(height));
         } catch (e) {
             this.log(e);
             try {
-                Gesture.click(tag.bounds().left + Math.round(width), tag.bounds().top);
+                return Gesture.click(tag.bounds().left + Math.floor(width), tag.bounds().top + 1);
             } catch (e) {
                 this.log(e);
                 return false;
             }
         }
+    },
 
-        this.sleep(500);
+    /**
+     * 打开抖音
+     * @returns {boolean}
+     */
+    openApp() {
+        this.log('打开应用');
+        App.launch(this.packageName());//打开抖音
+
+        let i = 5;
+        while (i-- > 0) {
+            this.sleep(2000);
+            let homeTag = UiSelector().text('首页').filter(v => {
+                return v.parent().isVisibleToUser();
+            }).findOne() || UiSelector().desc('首页，按钮').filter(v => {
+                return v.parent().isVisibleToUser();
+            }).findOne();
+
+            if (homeTag) {
+                this.log('进入应用');
+                return true;
+            }
+        }
+
+        this.log('进入应用');
         return true;
     },
 
-    openApp() {
-        this.log('openApp', System.currentPackage(), cStorage.getPackage());
-        if (cStorage.getPackage() && System.currentPackage() !== cStorage.getPackage() && cStorage.getPackage() !== 'top.deeke.script') {
-            App.launch(cStorage.getPackage());
-            this.sleep(2000);
-        }
-
-        App.launch('com.ss.android.ugc.aweme');//打开抖音
-        this.sleep(8000);
-    },
-
+    /**
+     * 返回app
+     */
     backApp() {
         App.backApp();
     },
 
 
+    /**
+     * 打印日志
+     */
     log() {
         //这里需要做日志记录处理
         Log.log(arguments);
+        console.log(arguments);
     },
 
+    /**
+     * 模拟返回操作
+     * @param {number} [i] - 返回次数，默认 1 次
+     * @param {number} [time] - 每次返回的间隔时间（毫秒），默认 700ms
+     * @param {number} [randTime] - 随机波动时间范围（毫秒），传入后会生成 time + randTime * random() 的随机间隔
+     */
     back(i, time, randTime) {
         if (i === undefined) {
             i = 1;
         }
+
+        if (time == undefined) {
+            time = 700;
+        }
+
+        this.log('返回次数： ' + i);
         while (i--) {
             Gesture.back();
-            if (!time) {
-                this.sleep(700 + Math.random() * 200);
-                continue;
-            }
-
             if (randTime) {
                 this.sleep(time + randTime * Math.random());
                 continue;
             }
             this.sleep(time);
         }
-        this.log('back ' + i);
     },
 
-    numDeal(text) {
-        text = /[\d\.\,]+[\w|万]*/.exec(text);
+    /**
+     * 提取字符串中的数字
+     * @param {string} content 
+     * @returns {number}
+     */
+    numDeal(content) {
+        let text = /[\d\.]+[\w|万]*/.exec(content);
+        this.log('数字：', content, text);
+        let num = 0;
         if (!text) {
-            return 0;
+            return num;
         }
 
         text[0] = text[0].replace(',', '').replace(',', '').replace(',', '');
         if (text[0].indexOf('w') !== -1 || text[0].indexOf('万') !== -1) {
-            text[0] = text[0].replace('w', '').replace('万', '') * 10000;
+            num = parseFloat(text[0].replace('w', '').replace('万', '')) * 10000;
+        } else {
+            num = parseInt(text[0]);
         }
-        Log.log('数字：', text[0]);
-        return text[0] * 1;//可能存在多个逗号
+
+        this.log('数字：', num);
+        return num;//可能存在多个逗号
     },
 
-    swipe(type, sensitivity) {
-        let left = Math.random() * Device.width() * 0.8 + Device.width() * 0.2;
-        let bottom = Device.height() * 2 / 3 * sensitivity + Device.height() / 6 * Math.random();
-        let top = Device.height() / 12 + Device.height() / 12 * Math.random();
-        if (!type) {
-            Gesture.swipe(left, bottom, left, top, 200 + 100 * Math.random());//从下往上推，清除
+    /**
+     * 向上滑或者下滑 【这个方法稳定性可能不太好，不太推荐使用】
+     * @param {number} type 0表示向上滑
+     * @param {number} sensitivity 
+     * @param {number} rate 
+     * @returns 
+     */
+    swipe(type = 0, sensitivity = 1, rate = 12) {
+        const width = Device.width();
+        const height = Device.height();
+
+        // 横坐标随机化，避免死板
+        const x = width * (0.3 + Math.random() * 0.4); // 30%~70%屏幕宽
+
+        // rate 控制滑动距离，避免原来的 1/rate 逻辑不直观
+        const distance = height / rate;
+
+        let startY, endY;
+
+        if (type === 0) { // 向上滑动
+            startY = height * 0.7 * sensitivity + height * 0.1 * Math.random(); // 底部偏移
+            endY = startY - distance;
+            if (endY < 0) endY = 0;
+        } else if (type === 1) { // 向下滑动
+            startY = height * 0.3 * sensitivity + height * 0.1 * Math.random(); // 顶部偏移
+            endY = startY + distance;
+            if (endY > height) endY = height;
+        } else {
+            console.warn("swipe: type 只能是 0（上）或 1（下）");
+            return false;
+        }
+
+        // duration 随机化，200~300ms 左右
+        const duration = 200 + 100 * Math.random();
+        Gesture.swipe(x, startY, x, endY, duration);
+        return true;
+    },
+
+    /**
+     * 滑动搜索用户列表
+     * @param {boolean} [filterRootLayout] - 是否过滤掉根布局，默认为 false
+     * @returns {boolean}  默认用户页面
+     */
+    swipeSearchUserOp(filterRootLayout = false) {
+        let tag = UiSelector().className('androidx.recyclerview.widget.RecyclerView').scrollable(true).filter(v => {
+            if (filterRootLayout) {
+                return !!v.children().findOne(UiSelector().id('com.ss.android.ugc.aweme:id/root_layout').isVisibleToUser(true));
+            }
+            return true;
+        }).isVisibleToUser(true).findOne();
+        if (!tag) {
+            this.log('滑动失败，可能是没有滚动的时候');//比如评论比较少的时候，就没有滚动条
+            return false;
+        }
+
+        if (tag.scrollForward()) {
+            this.log('滑动成功');
             return true;
         }
-        Gesture.swipe(left, top, left, bottom, 200 + 100 * Math.random());//从上往下滑
+        this.log('滑动到底了');
+        return false;
     },
 
-    swipeSearchUserOp() {
-        this.swipeSearchUserOpTarge = this.id(V.Common.swipeSearchUserOp[0]).scrollable(true).filter((v) => {
-            return v && v.bounds() && v.bounds().top > 0 && v.bounds().left >= 0 && v.bounds().width() == Device.width() && v.bounds().top >= 0;
-        }).findOnce();
-
-        if (this.swipeSearchUserOpTarge) {
-            this.swipeSearchUserOpTarge.scrollForward();
-        } else {
-            Log.log('滑动失败');
-        }
-    },
-
+    /**
+     * 滑动粉丝列表
+     * @returns {boolean}
+     */
     swipeFansListOp() {
-        this.swipeFansListOpTarge = this.id(V.Common.swipeFansListOp[0]).scrollable(true).filter((v) => {
-            return v && v.bounds() && v.bounds().top > 0 && v.bounds().left >= 0 && v.bounds().width() == Device.width() && v.bounds().top >= 0;
-        }).findOnce();
-
-        if (this.swipeFansListOpTarge) {
-            this.swipeFansListOpTarge.scrollForward();
-        } else {
-            Log.log('滑动失败');
-        }
-        //Log.log(this.swipeFansListOpTarge);
+        return this.swipeSearchUserOp(true);
     },
 
+    /**
+     * 滑动关注列表
+     * @returns {boolean}
+     */
     swipeFocusListOp() {
-        this.swipeFocusListOpTarge = this.id(V.Common.swipeFocusListOp).scrollable(true).filter((v) => {
-            return v && v.bounds() && v.bounds().top > 0 && v.bounds().left >= 0 && v.bounds().width() == Device.width() && v.bounds().top >= 0;
-        }).findOnce();
-        if (this.swipeFocusListOpTarge) {
-            this.swipeFocusListOpTarge.scrollForward();
-        } else {
-            Log.log('滑动失败');
-        }
-        //Log.log(this.swipeFocusListOpTarge);
-
+        return this.swipeSearchUserOp(true);
     },
 
-    swipeCommentListOp() {
-        this.swipeCommentListOpTarget = this.id(V.Common.swipeCommentListOp[0]).scrollable(true).filter((v) => {
-            return v && v.bounds() && v.bounds().top > 0 && v.bounds().left >= 0 && v.bounds().width() == Device.width() && v.bounds().top >= 0;
-        }).findOnce();
-        if (this.swipeCommentListOpTarget) {
-            this.swipeCommentListOpTarget.scrollForward();
-        } else {
-            Log.log('滑动失败');
+    /**
+     * 滑动评论列表
+     * @param isNew {boolean}
+     * @returns {boolean}
+     */
+    swipeCommentListOp(isNew) {
+        if (isNew) {
+            let tag = UiSelector().className('android.view.View').scrollable(true).isVisibleToUser(true).findOne();
+            Log.log('评论区滑动tag', tag);
+            if (!tag) {
+                return false;
+            }
+            return tag.scrollForward();
         }
-        //Log.log(this.swipeCommentListOpTarget);
+        return this.swipeSearchUserOp();
     },
 
+    /**
+     * 搜索列表滑动到左侧
+     * @returns {boolean}
+     */
     swipeSearchTabToLeft() {
-        let tag = this.id(V.C.userListTop).isVisibleToUser(true).findOne() || this.id(V.C.userListTop).findOne();
-        if (tag) {
-            tag.scrollForward();
-        } else {
-            Log.log('滑动列表');
+        let tag = UiSelector().scrollable(true).className('android.widget.HorizontalScrollView').isVisibleToUser(true).findOne();
+        if (!tag) {
+            this.log('滑动失败');
+            return false;
         }
+        if (tag.scrollForward()) {
+            this.log('滑动成功');
+            return true;
+        }
+        this.log('滑动失败');
+        return false;
     },
 
-    //粉丝群列表滑动
+    /**
+     * 粉丝群列表滑动
+     * @returns {boolean}
+     */
     swipeFansGroupListOp() {
-        let tag = this.id(V.Message.fansSwipe[0]).scrollable(true).filter((v) => {
-            return v && v.bounds() && v.bounds().top > 0 && v.bounds().left >= 0 && v.bounds().width() == Device.width() && v.bounds().top >= 0;
-        }).findOnce();
-        console.log(tag);
-        if (tag) {
-            tag.scrollForward();
-        } else {
-            Log.log('滑动失败');
-        }
-        //Log.log(this.swipeCommentListOpTarget);
+        return this.swipeSearchUserOp();
     },
 
-    //关闭弹窗
+    /**
+     * 消息列表滑动
+     * @param type {boolean}
+     * @returns {boolean}
+     */
+    swipeMessageList(type) {
+        let tag = UiSelector().className('androidx.recyclerview.widget.RecyclerView').scrollable(true).filter(v => {
+            return v.bounds().height() > Device.height() / 2;
+        }).isVisibleToUser(true).findOne();
+        if (type == true) {
+            return tag.scrollBackward();
+        }
+        return tag.scrollForward();
+    },
+
+    /**
+     * 互动消息列表滑动
+     * @returns {boolean}
+     */
+    swipeMessageDetailsList() {
+        return this.swipeSearchUserOp();
+    },
+
+    /**
+    * 作品赞列表滑动
+    * @returns {boolean}
+    */
+    swipeWorkZanList() {
+        return this.swipeSearchUserOp();
+    },
+
+    /**
+     * 关闭弹窗
+     * @param [type] {number}
+     */
     closeAlert(type) {
+        if (!type) {
+            return;
+        }
+
         this.log('开启线程监听弹窗');
-        let k = 0;
+        let f = function (v) {
+            return v && v.bounds() && v.bounds().top > Device.height() / 5 && v.bounds().top + v.bounds().height() < Device.height() * 0.8 && v.bounds().left > Device.width() / 10 && v.bounds().left + v.bounds().width() < Device.width() * 0.9;//只有在中间的位置才是弹窗
+        }
 
-        while (true) {
-            //检测是否只有当前的线程，是的话则关闭
-            // console.log("---线程数量：" + Engines.getEngines());
-            // if (Engines.getEngines() == 1) {
-            //     Engines.close();
-            // }
-
-            if (!type) {
-                this.sleep(10000);
-                continue;
+        try {
+            let cancelTexts = ['不再提醒', '稍后', '以后再说', '我知道了', '直接退出', '不多', '下次再说', '满意', '不感兴趣', '好的', '确定', '取消', '拒绝', '关闭', '暂不隔开', '忽略本次', '暂不使用'];
+            for (let i = 0; i < cancelTexts.length; i++) {
+                let cancelTag = UiSelector().text(cancelTexts[i]).clickable(true).filter(f).isVisibleToUser(true).findOne();
+                if (cancelTag) {
+                    cancelTag.click();
+                    this.log('点击了取消按钮', cancelTag);
+                    return;
+                }
             }
-
-            k++;
-            if (k > 1000) {
-                k = 0;
-            }
-            let f = function (v) {
-                return v && v.bounds() && v.bounds().top > Device.height() / 5 && v.bounds().top + v.bounds().height() < Device.height() * 0.8 && v.bounds().left > Device.width() / 10 && v.bounds().left + v.bounds().width() < Device.width() * 0.9;//只有在中间的位置才是弹窗
-            }
-
-            try {
-                let a = null;
-                if (!a) {
-                    a = UiSelector().text("稍后").clickable(true).filter(f).isVisibleToUser(true).findOne() || UiSelector().text("以后再说").clickable(true).isVisibleToUser(true).findOne() || UiSelector().text("我知道了").clickable(true).filter(f).isVisibleToUser(true).findOne() || UiSelector().text("直接退出").clickable(true).filter(f).isVisibleToUser(true).findOne();
-                }
-                if (!a) {
-                    a = UiSelector().text("下次再说").clickable(true).isVisibleToUser(true).findOne() || UiSelector().text("满意").clickable(true).filter(f).isVisibleToUser(true).findOne() || UiSelector().text("不感兴趣").clickable(true).filter(f).isVisibleToUser(true).findOne();
-                }
-
-                if (!a) {
-                    a = UiSelector().text("好的").clickable(true).filter(f).isVisibleToUser(true).findOne() || UiSelector().text("确定").clickable(true).filter(f).isVisibleToUser(true).findOne() || UiSelector().text("取消").clickable(true).filter(f).isVisibleToUser(true).findOne();
-                }
-
-                if (!a) {
-                    a = UiSelector().text("拒绝").clickable(true).isVisibleToUser(true).findOne() || UiSelector().text("拒绝").desc('拒绝').clickable(true).filter(f).isVisibleToUser(true).findOne();
-                }
-
-                let ff = function (v) {
-                    return v && v.bounds() && v.bounds().top > Device.height() / 5 && v.bounds().top + v.bounds().height() < Device.height() * 0.8 && v.bounds().left > Device.width() / 2 && v.bounds().left + v.bounds().width() < Device.width() * 0.9;//只有在中间的位置才是弹窗
-                }
-                let b = UiSelector().clickable(true).filter(ff).desc('关闭').isVisibleToUser(true).findOnce();
-                //不是主页里面的“删除”关注其他用户
-                if (b) {
-                    b.click();
-                    Log.log("关闭：b");
-                }
-
-                if (!a) {
-                    a = UiSelector().text('暂不公开').clickable(true).filter(f).isVisibleToUser(true).findOnce() || UiSelector().text('忽略本次').clickable(true).filter(f).isVisibleToUser(true).findOnce() || UiSelector().descContains('不再提醒').clickable(true).filter(f).isVisibleToUser(true).findOne();
-                }
-
-                if (a) {
-                    a.click();
-                    Log.log(a);
-                    Log.log("可能的弹窗点击了");
-                }
-
-                if (k % 50 == 0) {
-                    Log.log("对象清理");
-                    System.cleanUp();//清理线程垃圾
-                }
-            } catch (e) {
-                this.log("close dialog 异常了");
-                this.log(e);
-            }
-
-            if (type) {
-                break;
-            }
+        } catch (e) {
+            this.log("close dialog 异常了");
+            this.log(e);
         }
     },
 
+    /**
+     * 执行方法后修复
+     * @param {function} func
+     * @param {number} time
+     * @param {number} [randomTime]
+     */
     sleepFunc(func, time, randomTime) {
         if (!randomTime) {
             randomTime = 0;
@@ -334,90 +417,86 @@ const Common = {
         this.sleep(time + randomTime * Math.random());
     },
 
-    toast(msg, time, randomTime) {
-        if (!randomTime) {
-            randomTime = 0;
-        }
-
-        //toast(msg);
-        this.log(msg);
-        if (time) {
-            this.sleep(time + randomTime * Math.random());
-        }
-    },
-
+    /**
+     * 显示提示
+     * @param {string} msg
+     */
     showToast(msg) {
         System.toast(msg);
-        Log.log(msg);
+        this.log(msg);
     },
 
-    //关键词拆分
+    /**
+     * 切分关键词
+     * @param {string} keyword
+     */
     splitKeyword(keyword) {
         keyword = keyword.replace(/，/g, ',');
-        keyword = keyword.split(',');
+        let keywords = keyword.split(',');
         let ks = [];
-        for (let i in keyword) {
-            let tmp = keyword[i];
-            if (keyword[i].indexOf('&') !== -1) {
-                tmp = keyword[i].split('&');
-            } else if (keyword[i].indexOf('+') !== -1) {
-                tmp = keyword[i].split('+');
+        for (let i in keywords) {
+            if (keywords[i] === '') {
+                continue;
             }
-            ks.push(tmp);
+
+            ks.push(keywords[i]);
         }
         return ks;
     },
 
+    /**
+     * 检测标题是否包含关键词
+     * @param {string} contain
+     * @param {string} title
+     * @returns {Array<string>|null}
+     */
     containsWord(contain, title) {
-        contain = this.splitKeyword(contain);
-        for (let con of contain) {
+        let contains = this.splitKeyword(contain);
+        for (let con of contains) {
             if (typeof (con) === 'string' && title.indexOf(con) !== -1) {
                 return [con];
             }
-
-            if (typeof (con) === 'object') {
-                let _true = true;
-                for (let i in con) {
-                    if (title.indexOf(con[i]) === -1) {
-                        _true = false;
-                    }
-                }
-                if (_true) {
-                    return con;
-                }
-            }
         }
-        return false;
+        return null;
     },
 
-    noContainsWord(noContain, title) {
-        noContain = this.splitKeyword(noContain);
-        for (let con of noContain) {
-            if (typeof (con) === 'string' && title.indexOf(con) !== -1) {
-                return false;
-            }
-
-            if (typeof (con) === 'object') {
-                let len = 0;
-                for (let i in con) {
-                    if (title.indexOf(con[i]) !== -1) {
-                        len++;
-                    }
-                }
-                if (len === con.length) {
-                    return false;
-                }
-            }
-        }
-        return noContain;
-    },
-
-    playAudio(file) {
-        media.playMusic(file);
-    },
-
+    /**
+     * 判断是否有备注
+     * @param {string} remark
+     * @returns {boolean}
+     */
     getRemark(remark) {
         return remark.indexOf('#') == 0 || remark.indexOf('＃') == 0;
+    },
+
+    /**
+     * 提取链接
+     * @param {string} text
+     * @returns {Array<string>}
+     */
+    extractUrls(text) {
+        if (!text) {
+            return [];
+        }
+
+        let urls = [];
+
+        // 按行拆分
+        let lines = text.split(/\r?\n/);
+
+        // http/https链接
+        let urlRegex = /https?:\/\/[^\s]+/g;
+
+        for (let line of lines) {
+            let matches = line.match(urlRegex);
+            if (matches) {
+                for (let m of matches) {
+                    urls.push(m);
+                }
+            }
+        }
+
+        return urls;
     }
 }
 

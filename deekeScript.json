@@ -31,24 +31,24 @@
         "title": "DY·UID拓客"
       },
       {
-        "count": 3,
+        "count": 4,
         "title": "DY·其他功能"
       },
       {
-        "count": 3,
-        "title": "小红薯·万能引流"
+        "count": 2,
+        "title": "小红书·万能引流"
       },
       {
-        "count": 3,
-        "title": "小红薯·其他功能"
+        "count": 4,
+        "title": "小红书·其他功能"
       },
       {
-        "count": 3,
+        "count": 0,
         "title": "视频号·万能引流"
       },
       {
-        "count": 3,
-        "title": "某手·万能引流"
+        "count": 0,
+        "title": "快手·万能引流"
       }
     ]
   },
@@ -1853,7 +1853,7 @@
       "columns": 2,
       "icon": "img/vertical.png",
       "jsFile": "tasks/task_xhs_yanghao.js",
-      "packageName": "com.ss.android.ugc.aweme",
+      "packageName": "com.xingin.xhs",
       "settingPage": {
         "params": [
           {
