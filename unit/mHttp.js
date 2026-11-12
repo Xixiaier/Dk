@@ -1,10 +1,9 @@
 let storage = require('common/storage.js');
-let mConfig = require('config/config.js');
 
 let mHttp = {
     getConfig() {
         let config = {
-            url: mConfig.domain,
+            url: 'https://home.deeke.top/',
         };
 
         //dev环境判断

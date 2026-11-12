@@ -1,6 +1,5 @@
 let tCommon = require("app/dy/Common");
 let dy = require('app/iDy');
-let config = require('config/config');
 let machine = require("common/machine");
 // let baiduWenxin = require("service/baiduWenxin");
 
@@ -22,7 +21,7 @@ let task = {
     },
 
     setLogConsole() {
-        tCommon.toast("感谢你对" + config.name + "的信任，有任何问题或者建议，请第一时间联系" + config.name + "官方！", 1000);
+        tCommon.toast("感谢你对Deeke的信任，有任何问题或者建议，请第一时间联系Deeke官方！", 1000);
     },
 }
 

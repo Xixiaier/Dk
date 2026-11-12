@@ -6,7 +6,6 @@ let tCommon = require("app/dy/Common");
 // let DyComment = require('app/dy/Comment.js');
 
 let dy = require('app/iDy');
-let config = require('config/config');
 
 let task = {
     me: {},//我的抖音号和昵称
@@ -28,14 +27,7 @@ let task = {
     },
 
     setLogConsole() {
-        //let dpi = context.getResources().getDisplayMetrics().densityDpi;
-        // console.show(true);
-        // console.setTitle(config.name + "提醒", "#FFFFFF", 40);
-        // console.setCanInput(false);
-        // console.setBackgroud("#2E78FC");
-        // tCommon.sleep(40);
-        // console.setSize(Device.width(), Device.height() / 6);
-        tCommon.toast("感谢你对" + config.name + "的信任，有任何问题或者建议，请第一时间联系" + config.name + "官方！", 1000);
+        tCommon.toast("感谢你对Deeke的信任，有任何问题或者建议，请第一时间联系Deeke官方！", 1000);
     },
 }
 

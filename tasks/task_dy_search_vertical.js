@@ -10,7 +10,6 @@ let statistics = require("common/statistics");
 let DyUser = require('app/dy/User.js');
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 let task = {
     contents: [],

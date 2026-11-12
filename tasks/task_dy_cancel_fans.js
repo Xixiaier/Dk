@@ -7,7 +7,6 @@ let machine = require('common/machine.js');
 // let DyComment = require('app/dy/Comment.js');
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 let task = {
     run() {

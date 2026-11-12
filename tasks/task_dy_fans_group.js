@@ -8,7 +8,6 @@ let machine = require("common/machine");
 let DyMessage = require('app/dy/Message.js');
 let baiduWenxin = require('service/baiduWenxin.js');
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 let task = {
     contents: [],

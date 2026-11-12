@@ -8,7 +8,6 @@ let statistics = require('common/statistics');
 let V = require("version/V.js");
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 /**
  * 赞回访

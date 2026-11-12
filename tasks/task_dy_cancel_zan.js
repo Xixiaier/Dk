@@ -6,7 +6,6 @@ let DyVideo = require('app/dy/Video.js');
 // let DyComment = require('app/dy/Comment.js');
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 let task = {
     rp: 0,

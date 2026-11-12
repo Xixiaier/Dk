@@ -9,7 +9,6 @@ let storage = require("common/storage");
 let machine = require("common/machine");
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 let task = {
     nicknames: [],//已经艾特的不再处理

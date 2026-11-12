@@ -11,7 +11,6 @@ let statistics = require('common/statistics');
 let V = require("version/V.js");
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 
 /**
  * 指定账号喜欢列表刷视频；操作：点赞，评论、评论点赞、访问主页（视频作者）；

@@ -6,7 +6,6 @@ const DyLive = require('app/dy/Live.js');
 // let DyComment = require('app/dy/Comment.js');
 
 // let dy = require('app/iDy');
-// let config = require('config/config');
 let storage = require("common/storage");
 
 let task = {
